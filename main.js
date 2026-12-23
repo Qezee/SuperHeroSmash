@@ -40,15 +40,21 @@
   function adopt(match) {
     s = match; before = s.fighters.map(f => ({ ...f })); cams = []; camsBefore = []; bank = 0;
     slide = slideBefore = s.fighters.map(() => ({ x: 0, y: 0 })); s.fighters.forEach((_, i) => snapCamera(i));
+    shownLast = copies();
   }
+  // The match changes its fighters in place, so remember copies of them: otherwise every normal step
+  // looks like a correction and your own fighter gets pulled around.
+  let shownLast = [];
+  const copies = () => s.fighters.map(f => ({ ...f }));
   function showOnline(shown, now) {
-    const was = s.fighters; s = now; camsBefore = cams.map(c => ({ ...c }));
+    const was = shownLast; s = now; camsBefore = cams.map(c => ({ ...c }));
     before = shown.before;
     // A correction moves a fighter; draw it sliding there. Big jumps (a lost life) are not smoothed.
     slideBefore = slide.map((e, i) => { const x = e.x + was[i].x - before[i].x, y = e.y + was[i].y - before[i].y; return Math.abs(x) + Math.abs(y) > 160 || was[i].outs !== before[i].outs ? { x: 0, y: 0 } : { x, y }; });
     slide = slideBefore.map(e => ({ x: e.x * CONFIG.net.smooth, y: e.y * CONFIG.net.smooth }));
     Render.react(shown.events, shown.smashes);
     settle(was, shown.events.some(e => e.kind === 'rematch'));
+    shownLast = copies();
   }
   addEventListener('resize', fit);
 
