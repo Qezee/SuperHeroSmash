@@ -102,7 +102,7 @@ globalThis.CONFIG = {
     stun: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'], // tell each computer its internet address
     // Relay: passes the match along when the two computers can't connect directly. Everyone who opens the
     // page can read these details, so use a free plan with no payment card attached. Empty urls = no relay.
-    relay: { urls: ['turn:free.expressturn.com:3478', 'turn:free.expressturn.com:3478?transport=tcp'], username: '000000002113459586', credential: 'Rz+mKvYRRLui9U3SikiFyzldzBY=' },
+    relay: { urls: ['turn:standard.relay.metered.ca:80', 'turns:standard.relay.metered.ca:443?transport=tcp'], username: '0e0e845498b2ca4548a3e81d', credential: 'yd5MFL38ItDgiA2X' },
     codeLength: 5,
     // Fake internet for testing, key 0. ping: there and back, in ms. jitter: random extra. loss: share of messages lost.
     fake: [
