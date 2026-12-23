@@ -59,7 +59,7 @@
       setDummy(name) { if (room) return; dummy = me === 1 ? name : dummy; screenDummy = name; link.desk({ dummy: name }); },
       status() {
         const f = N.fake[fake], p = match && match.stats;
-        return (room ? `Room ${room}, ` : 'Online test, ') + `you are player ${me + 1}` + (p ? `     delay ${Math.round(p.ping)} ms` + (room ? '' : ` (fake: ${f.name})`) : '') + (screenDummy ? `     P2 dummy ${screenDummy}` : '');
+        return (room ? `Room ${room}, ` : 'Online test, ') + `you are player ${me + 1}` + (p ? `     delay ${Math.round(p.ping)} ms` + (room ? (link.relayed ? ' via relay' : '') : ` (fake: ${f.name})`) : '') + (screenDummy ? `     P2 dummy ${screenDummy}` : '');
       },
       details() { const p = match && match.stats; return p ? `rewinds ${p.rewinds}, deepest ${p.deepest} frames\nwaits ${p.stalls} frames, ahead by ${match.offset.toFixed(1)}` : ''; },
       note() {

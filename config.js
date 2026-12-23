@@ -100,6 +100,9 @@ globalThis.CONFIG = {
     // Room codes. The meeting service only introduces the two computers; the match runs directly between them.
     meet: 'wss://0.peerjs.com/peerjs?key=peerjs&version=1.5.4', // free public PeerJS service
     stun: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'], // tell each computer its internet address
+    // Relay: passes the match along when the two computers can't connect directly. Everyone who opens the
+    // page can read these details, so use a free plan with no payment card attached. Empty urls = no relay.
+    relay: { urls: ['turn:free.expressturn.com:3478', 'turn:free.expressturn.com:3478?transport=tcp'], username: '000000002113459586', credential: 'Rz+mKvYRRLui9U3SikiFyzldzBY=' },
     codeLength: 5,
     // Fake internet for testing, key 0. ping: there and back, in ms. jitter: random extra. loss: share of messages lost.
     fake: [

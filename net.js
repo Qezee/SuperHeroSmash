@@ -58,7 +58,7 @@
   // side: 0 waits for a guest, 1 looks for the host.
   // on: { open(), close(), setup(message), play(message), desk(message) }
   function open(side, on, room = '') {
-    let problem = '', reachable = !room, tries = 0, guest = '', mineIs = '', theirsIs = '', knockedAt = 0, myHomes = [], theirHomes = [];
+    let problem = '', reachable = !room, tries = 0, guest = '', mineIs = '', theirsIs = '', knockedAt = 0, relayed = false, myHomes = [], theirHomes = [];
     const cantConnect = () => myHomes.some(h => theirHomes.includes(h)) ? 'You are both on the same network, but your computers can\'t reach each other.\nMac: System Settings > Privacy & Security > Local Network, turn on your browser, then restart it.\nDo this on both computers. Guest wifi can also block it. Still trying...' : `Found each other, but the two networks can't connect directly.\nYour network: ${mineIs}. Their network: ${theirsIs}.\nStill trying...`;
     const way = room ? meeting(side, room, hear, t => { problem = t; }) : desk(side, hear);
     let pc = null, fast = null, sure = null, key = '', up = false, outbox = [], fake = CONFIG.net.fake[0], since = 0, closed = false;
@@ -69,12 +69,17 @@
       if (was) on.close();
     }
     function build() {
-      const mine = pc = new RTCPeerConnection({ iceServers: room ? [{ urls: CONFIG.net.stun }] : [] });
+      const mine = pc = new RTCPeerConnection({ iceServers: room ? [{ urls: CONFIG.net.stun }, ...(CONFIG.net.relay.urls.length ? [CONFIG.net.relay] : [])] : [] });
       pc.onconnectionstatechange = () => { if (mine === pc && ['failed', 'closed'].includes(mine.connectionState)) drop(); };
       // fast: button messages, never resent, any order. sure: match settings, always arrive.
       fast = pc.createDataChannel('fast', { negotiated: true, id: 1, ordered: false, maxRetransmits: 0 });
       sure = pc.createDataChannel('sure', { negotiated: true, id: 2 });
-      const opened = () => { if (mine === pc && !up && fast.readyState === 'open' && sure.readyState === 'open') { up = true; problem = ''; tries = 0; knockedAt = 0; on.open(); } };
+      const opened = () => {
+        if (mine === pc) mine.getStats().then(all => { // is the match going through the relay?
+          const list = [...all.values()], pair = list.find(x => x.type === 'candidate-pair' && x.state === 'succeeded' && x.nominated);
+          relayed = !!pair && list.some(x => (x.id === pair.localCandidateId || x.id === pair.remoteCandidateId) && x.candidateType === 'relay');
+        });
+        if (mine === pc && !up && fast.readyState === 'open' && sure.readyState === 'open') { up = true; problem = ''; tries = 0; knockedAt = 0; on.open(); } };
       fast.onopen = sure.onopen = opened;
       fast.onclose = sure.onclose = () => { if (mine === pc) drop(); };
       fast.onmessage = e => { if (mine === pc) on.play(JSON.parse(e.data)); };
@@ -134,7 +139,7 @@
     const setup = message => { if (up && sure.readyState === 'open') sure.send(JSON.stringify(message)); };
     function close() { if (closed) return; closed = true; if (!room) way.send({ kind: 'bye' }); up = false; if (pc) pc.close(); pc = null; way.close(); }
     addEventListener('pagehide', close);
-    return { pump, play, setup, close, desk: body => { if (!closed && !room) way.send({ kind: 'desk', body }); }, setFake: f => { fake = f; }, get up() { return up; }, get problem() { return problem; } };
+    return { pump, play, setup, close, desk: body => { if (!closed && !room) way.send({ kind: 'desk', body }); }, setFake: f => { fake = f; }, get up() { return up; }, get problem() { return problem; }, get relayed() { return relayed; } };
   }
   globalThis.Net = { open, newCode: () => word(CONFIG.net.codeLength) };
 })();
