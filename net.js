@@ -48,16 +48,18 @@
 
   // What a connection description says about that side's network. Two address servers are asked:
   // a strict network shows each of them a different door, so nobody else can knock.
+  const outside = sdp => (sdp.match(/a=candidate:.*typ srflx.*/g) || []).map(l => l.split(' ')).filter(p => !p[4].includes(':')); // internet addresses
+  const homes = sdp => outside(sdp).map(p => p[4]);
   function network(sdp) {
-    const doors = new Set((sdp.match(/a=candidate:.*typ srflx.*/g) || []).map(l => l.split(' ')).filter(p => !p[4].includes(':')).map(p => p[4] + ' ' + p[5]));
+    const doors = new Set(outside(sdp).map(p => p[4] + ' ' + p[5]));
     return doors.size === 0 ? 'blocked (no internet address found)' : doors.size > 1 ? 'strict' : 'looks fine';
   }
 
   // side: 0 waits for a guest, 1 looks for the host.
   // on: { open(), close(), setup(message), play(message), desk(message) }
   function open(side, on, room = '') {
-    let problem = '', reachable = !room, tries = 0, guest = '', mineIs = '', theirsIs = '', knockedAt = 0;
-    const cantConnect = () => `Found each other, but the two networks can't connect directly.\nYour network: ${mineIs}. Their network: ${theirsIs}.\nStill trying...`;
+    let problem = '', reachable = !room, tries = 0, guest = '', mineIs = '', theirsIs = '', knockedAt = 0, myHomes = [], theirHomes = [];
+    const cantConnect = () => myHomes.some(h => theirHomes.includes(h)) ? 'You are both on the same network, but your computers can\'t reach each other.\nMac: System Settings > Privacy & Security > Local Network, turn on your browser, then restart it.\nDo this on both computers. Guest wifi can also block it. Still trying...' : `Found each other, but the two networks can't connect directly.\nYour network: ${mineIs}. Their network: ${theirsIs}.\nStill trying...`;
     const way = room ? meeting(side, room, hear, t => { problem = t; }) : desk(side, hear);
     let pc = null, fast = null, sure = null, key = '', up = false, outbox = [], fake = CONFIG.net.fake[0], since = 0, closed = false;
 
@@ -88,11 +90,11 @@
       // Browsers hide this computer's address behind a random .local name, which needs network access to
       // look up. Also offer its internal address, so two windows on one computer always connect.
       const sdp = p.localDescription.sdp.replace(/a=candidate:.*\.local .*\r\n/g, line => line.replace(/[0-9a-f-]+\.local/, '127.0.0.1') + (room ? line : ''));
-      mineIs = network(sdp);
+      mineIs = network(sdp); myHomes = homes(sdp);
       if (p === pc) way.send({ kind, key, sdp }, to);
     }
     async function hear(m, src) {
-      if (m.sdp && m.key === key || m.kind === 'offer') theirsIs = network(m.sdp);
+      if (m.sdp && m.key === key || m.kind === 'offer') { theirsIs = network(m.sdp); theirHomes = homes(m.sdp); }
       if (m.kind === 'ready') { reachable = true; return; }
       if (m.kind === 'nobody') { if (!up) drop(); return; }
       if (m.kind === 'desk') return on.desk(m.body);
